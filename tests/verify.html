@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Coral Alembic — Automated Verification</title>
+  <style>
+    body { font-family: monospace; background: #04182d; color: #e8f8ff; padding: 20px; }
+    .pass { color: #46f0b0; }
+    .fail { color: #ff5b6e; }
+  </style>
+</head>
+<body>
+  <h1>Coral Alembic — Automated Simulation &amp; Solvability Tests</h1>
+  <pre id="out"></pre>
+  <script src="../src/state.js"></script>
+  <script src="../src/levels.js"></script>
+  <script src="../src/simulation.js"></script>
+  <script>
+    (function () {
+      const CA = window.CoralAlembic;
+      const logs = [];
+      let failures = 0;
+
+      function assert(cond, msg) {
+        if (cond) {
+          logs.push("PASS: " + msg);
+        } else {
+          failures++;
+          logs.push("FAIL: " + msg);
+        }
+      }
+
+      // Helper to apply reference solution to a simulation
+      function applySolution(sim) {
+        for (let y = 0; y < sim.rows; y++) {
+          for (let x = 0; x < sim.cols; x++) {
+            const tile = sim.grid[y][x];
+            if (tile.kind === "valve") {
+              while (Math.abs(tile.valveFlow - tile.solutionValve) > 0.05) {
+                sim.rotateTile(x, y, 1);
+              }
+            } else if (tile.rotatable) {
+              let guard = 0;
+              while (
+                (tile.kind === "straight"
+                  ? tile.rot % 2 !== tile.solutionRot % 2
+                  : tile.rot % 4 !== tile.solutionRot % 4) &&
+                guard++ < 5
+              ) {
+                sim.rotateTile(x, y, 1);
+              }
+            } else if (tile.kind === "rail") {
+              if (tile.railState !== tile.solutionRail) {
+                sim.rotateTile(x, y, 1);
+              }
+            }
+          }
+        }
+      }
+
+      // 1. Test all 5 levels are solvable cleanly to 100% and 3 stars
+      for (const lvl of CA.LEVELS) {
+        const sim = new CA.AlembicSimulation(lvl);
+        applySolution(sim);
+
+        assert(sim.clashingPairs.length === 0, `Level ${lvl.id} (${lvl.name}) has 0 charge clashes after solution`);
+
+        let steps = 0;
+        const dt = 0.1;
+        while (sim.status === "playing" && steps < 2000) {
+          // For Level 3, once any flask is full, toggle the rail to fill the other flask!
+          if (lvl.id === 3) {
+            const f1 = sim.flasks[0];
+            const f2 = sim.flasks[1];
+            const rail = sim.grid[2][4];
+            if (f1.fill >= 99.9 && rail.railState === 0) {
+              sim.rotateTile(4, 2, 1);
+            } else if (f2.fill >= 99.9 && rail.railState === 1) {
+              sim.rotateTile(4, 2, 1);
+            }
+          }
+          sim.step(dt);
+          steps++;
+        }
+
+        assert(sim.status === "won", `Level ${lvl.id} (${lvl.name}) reached WON state in ${(steps * dt).toFixed(1)}s`);
+        assert(sim.getStars() === 3, `Level ${lvl.id} earned 3 stars (purity=${sim.purity.toFixed(1)}%, timeLeft=${sim.tideRemaining.toFixed(1)}s)`);
+        assert(sim.getHint().x === -1 || lvl.id === 3, `Level ${lvl.id} hint reports aligned once solved`);
+      }
+
+      // 2. Test Charge Clash detection on Level 2 initial state
+      const sim2 = new CA.AlembicSimulation(CA.LEVELS[1]);
+      assert(sim2.clashingPairs.length > 0, "Level 2 detects initial Azure Charge Clash");
+      const startPurity = sim2.purity;
+      sim2.step(1.0);
+      assert(sim2.purity < startPurity, "Charge Clash reduces purity over time");
+
+      // 3. Test Overheating on Level 3 when Valve is left at 100%
+      const sim3 = new CA.AlembicSimulation(CA.LEVELS[2]);
+      applySolution(sim3);
+      // Force valve back to 1.0
+      sim3.grid[2][1].valveFlow = 1.0;
+      sim3.recomputeNetwork();
+      for (let i = 0; i < 60; i++) sim3.step(0.1);
+      assert(sim3.flasks[0].overheated === true, "Level 3 flask overheats when Valve is unthrottled (100%)");
+
+      // 4. Test Tide Gate Calcification & Timer Game Over
+      const sim4 = new CA.AlembicSimulation(CA.LEVELS[3]);
+      for (let i = 0; i < 1450; i++) sim4.step(0.1);
+      assert(sim4.tideGates.some((g) => g.calcified), "Level 4 Tide Gate seals at 100% calcification");
+      assert(sim4.status === "lost", "Level 4 triggers Game Over when Tide Timer expires");
+
+      // 5. Test Save/Load/Reset
+      CA.resetSave();
+      const s = CA.loadSave();
+      assert(s.unlockedLevel === 1, "Reset save restores unlockedLevel=1");
+      s.unlockedLevel = 3;
+      CA.writeSave(s);
+      assert(CA.loadSave().unlockedLevel === 3, "Save persists unlockedLevel=3");
+      CA.resetSave();
+
+      const out = document.getElementById("out");
+      out.innerHTML = logs
+        .map((line) => `<div class="${line.startsWith("PASS") ? "pass" : "fail"}">${line}</div>`)
+        .join("") + `<hr><strong>Summary: ${logs.length - failures}/${logs.length} passed</strong>`;
+      window.__VERIFY_RESULT__ = { total: logs.length, failures, logs };
+    })();
+  </script>
+</body>
+</html>

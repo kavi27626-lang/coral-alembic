@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Coral Alembic — Underwater Alchemy Puzzle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Background / Main Canvas -->
+    <canvas id="game-canvas" aria-label="Coral Alembic underwater puzzle board"></canvas>
+
+    <!-- MAIN MENU SCREEN -->
+    <section id="screen-menu" class="screen overlay-screen active" aria-label="Main Menu">
+      <div class="menu-card glass-panel">
+        <div class="logo-emblem" aria-hidden="true">
+          <div class="logo-ring outer"></div>
+          <div class="logo-ring inner"></div>
+          <div class="logo-flask">
+            <div class="logo-liquid"></div>
+            <div class="logo-bubble b1"></div>
+            <div class="logo-bubble b2"></div>
+            <div class="logo-bubble b3"></div>
+          </div>
+        </div>
+        <p class="subtitle-eyebrow">Underwater Alchemy Network</p>
+        <h1 class="game-title">Coral Alembic</h1>
+        <p class="menu-tagline">
+          Guide bioluminescent currents, balance condensation, isolate charged crystals, and brew pure elixirs before the calcifying tide seals the reef.
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-start-game" class="btn btn-primary btn-glow">
+            <span class="btn-icon">✦</span>
+            <span id="btn-start-label">Start Journey</span>
+          </button>
+          <button id="btn-level-select" class="btn btn-secondary">
+            <span>◈</span> Level Selection
+          </button>
+          <div class="menu-row-2">
+            <button id="btn-settings" class="btn btn-ghost">⚙ Settings</button>
+            <button id="btn-credits" class="btn btn-ghost">✧ Credits</button>
+          </div>
+        </div>
+
+        <div class="menu-footer-stats" id="menu-progress-summary"></div>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECTION SCREEN -->
+    <section id="screen-levels" class="screen overlay-screen" aria-label="Level Selection">
+      <div class="modal-panel wide-panel glass-panel">
+        <div class="panel-header">
+          <div>
+            <p class="subtitle-eyebrow">Atoll Reef Sanctuaries</p>
+            <h2>Select a Laboratory</h2>
+          </div>
+          <button id="btn-levels-back" class="btn btn-ghost btn-sm">✕ Back</button>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY HUD -->
+    <section id="screen-game" class="screen hud-screen" aria-label="Gameplay Interface">
+      <!-- Top HUD Bar -->
+      <header class="hud-top glass-bar">
+        <div class="hud-group hud-level-info">
+          <span id="hud-level-badge" class="badge-pill">Level 1</span>
+          <div>
+            <div id="hud-level-title" class="hud-title">The Glowing Lagoon</div>
+            <div id="hud-network-status" class="hud-sub">Network: Aligning currents...</div>
+          </div>
+        </div>
+
+        <div class="hud-metrics">
+          <div class="metric-card" id="metric-tide">
+            <span class="metric-label">Tide Timer</span>
+            <span id="hud-tide-timer" class="metric-value">02:00</span>
+          </div>
+          <div class="metric-card" id="metric-temp">
+            <span class="metric-label">Peak Temp</span>
+            <span id="hud-temp-value" class="metric-value">32°C</span>
+          </div>
+          <div class="metric-card" id="metric-purity">
+            <span class="metric-label">Elixir Purity</span>
+            <span id="hud-purity-value" class="metric-value">100%</span>
+          </div>
+          <div class="metric-card" id="metric-charge">
+            <span class="metric-label">Charged Nodes</span>
+            <span id="hud-charge-status" class="metric-value status-ok">Stable</span>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button id="btn-hint" class="btn btn-hud btn-hint" title="Show smart hint (H)">
+            <span>💡</span><span class="hide-sm"> Hint</span>
+          </button>
+          <button id="btn-restart" class="btn btn-hud" title="Restart level (R)">
+            <span>↺</span><span class="hide-sm"> Restart</span>
+          </button>
+          <button id="btn-mute-quick" class="btn btn-hud" title="Toggle audio (M)">
+            <span id="hud-audio-icon">🔊</span>
+          </button>
+          <button id="btn-pause" class="btn btn-hud" title="Pause game (Esc)">
+            <span>⏸</span><span class="hide-sm"> Pause</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Flask Status Strip & Legend -->
+      <aside class="hud-flasks-panel glass-bar" id="hud-flasks-list"></aside>
+
+      <!-- Hint / Feedback Toast Banner -->
+      <div id="hud-toast" class="hud-toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Tutorial Box (Level 1 / Mechanic Tips) -->
+      <div id="tutorial-card" class="tutorial-card glass-panel hidden">
+        <div class="tutorial-header">
+          <span class="badge-pill">Alchemist Guide</span>
+          <button id="btn-tutorial-close" class="btn-icon-only" aria-label="Dismiss tutorial">✕</button>
+        </div>
+        <p id="tutorial-text"></p>
+        <div class="tutorial-footer">
+          <span id="tutorial-step-count" class="tutorial-steps">1 / 3</span>
+          <div class="tutorial-btns">
+            <button id="btn-tutorial-prev" class="btn btn-ghost btn-xs">Prev</button>
+            <button id="btn-tutorial-next" class="btn btn-primary btn-xs">Next</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Interactive Legend -->
+      <footer class="hud-bottom glass-bar">
+        <div class="legend-items">
+          <span class="legend-item"><i class="dot dot-pipe"></i> Click Pipe: Rotate</span>
+          <span class="legend-item"><i class="dot dot-valve"></i> Click Valve: Throttle Flow</span>
+          <span class="legend-item"><i class="dot dot-rail"></i> Click Rail: Shift Track</span>
+          <span class="legend-item"><i class="dot dot-condenser"></i> Condenser: Cools Vapor → Drops</span>
+        </div>
+      </footer>
+    </section>
+
+    <!-- LEVEL TRANSITION CURTAIN -->
+    <div id="transition-curtain" class="transition-curtain hidden">
+      <div class="transition-content">
+        <div class="transition-spinner"></div>
+        <p id="transition-text">Diving Deeper...</p>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game Paused">
+      <div class="modal-panel glass-panel compact-panel">
+        <p class="subtitle-eyebrow">Currents Suspended</p>
+        <h2>Game Paused</h2>
+        <div class="modal-stack">
+          <button id="btn-resume" class="btn btn-primary btn-glow">▶ Resume</button>
+          <button id="btn-pause-restart" class="btn btn-secondary">↺ Restart Level</button>
+          <button id="btn-pause-settings" class="btn btn-ghost">⚙ Settings</button>
+          <button id="btn-pause-levels" class="btn btn-ghost">◈ Level Selection</button>
+          <button id="btn-pause-menu" class="btn btn-ghost">⌂ Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="modal-panel glass-panel compact-panel">
+        <div class="panel-header">
+          <div>
+            <p class="subtitle-eyebrow">Alembic Calibration</p>
+            <h2>Settings</h2>
+          </div>
+          <button id="btn-settings-close" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Underwater Music</span>
+            <input type="range" id="setting-music" min="0" max="100" value="55" />
+          </label>
+          <label class="setting-row">
+            <span>Alchemy Sound Effects</span>
+            <input type="range" id="setting-sfx" min="0" max="100" value="75" />
+          </label>
+          <label class="setting-row toggle-row">
+            <span>Show Tutorial Tips</span>
+            <input type="checkbox" id="setting-tutorial" checked />
+          </label>
+          <label class="setting-row toggle-row">
+            <span>Reduced Parallax Motion</span>
+            <input type="checkbox" id="setting-reduced-motion" />
+          </label>
+        </div>
+        <div class="settings-footer">
+          <button id="btn-reset-progress" class="btn btn-danger btn-sm">Reset Saved Progress</button>
+          <button id="btn-settings-done" class="btn btn-primary btn-sm">Save &amp; Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CREDITS MODAL -->
+    <div id="modal-credits" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Credits">
+      <div class="modal-panel glass-panel compact-panel">
+        <div class="panel-header">
+          <div>
+            <p class="subtitle-eyebrow">Behind the Reef</p>
+            <h2>Credits</h2>
+          </div>
+          <button id="btn-credits-close" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <div class="credits-body">
+          <p><strong>Coral Alembic</strong> — A Magical Underwater Alchemy Puzzle Adventure.</p>
+          <p>Designed &amp; crafted with procedural Web Audio synthesis, real-time fluid &amp; condensation simulation, and layered bioluminescent 2D canvas art.</p>
+          <div class="credits-badges">
+            <span>5 Handcrafted Sanctuaries</span>
+            <span>Real-time Vapor &amp; Heat Physics</span>
+            <span>Zero-Dependency Web Engine</span>
+          </div>
+        </div>
+        <button id="btn-credits-ok" class="btn btn-primary btn-sm" style="width:100%; margin-top: 14px;">Return</button>
+      </div>
+    </div>
+
+    <!-- VICTORY MODAL -->
+    <div id="modal-victory" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Level Complete">
+      <div class="modal-panel glass-panel victory-panel">
+        <p class="subtitle-eyebrow" id="victory-eyebrow">Elixir Synthesized</p>
+        <h2 id="victory-title">Level Complete!</h2>
+
+        <div class="elixir-showcase">
+          <div class="elixir-vial" id="victory-vial">
+            <div class="elixir-vial-glow"></div>
+            <div class="elixir-vial-liquid" id="victory-vial-liquid"></div>
+          </div>
+          <div class="elixir-info">
+            <div class="elixir-name" id="victory-elixir-name">Lagoon Dew</div>
+            <p class="elixir-desc" id="victory-elixir-desc"></p>
+          </div>
+        </div>
+
+        <div class="stars-row" id="victory-stars" aria-label="Star Rating"></div>
+
+        <div class="victory-stats">
+          <div class="stat-box">
+            <span>Purity</span>
+            <strong id="victory-purity">100%</strong>
+          </div>
+          <div class="stat-box">
+            <span>Tide Remaining</span>
+            <strong id="victory-time">01:15</strong>
+          </div>
+          <div class="stat-box">
+            <span>Reward</span>
+            <strong id="victory-reward">+1 Pearl</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions-row">
+          <button id="btn-victory-replay" class="btn btn-ghost">↺ Replay</button>
+          <button id="btn-victory-levels" class="btn btn-secondary">◈ Levels</button>
+          <button id="btn-victory-next" class="btn btn-primary btn-glow">Next Sanctuary ➔</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="modal-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game Over">
+      <div class="modal-panel glass-panel compact-panel gameover-panel">
+        <p class="subtitle-eyebrow warning-text">Network Calcified</p>
+        <h2>The Tide Has Sealed the Reef</h2>
+        <p id="gameover-reason" class="gameover-reason">
+          The calcifying tide barriers hardened before the elixirs could be distilled.
+        </p>
+        <div class="modal-stack">
+          <button id="btn-gameover-retry" class="btn btn-primary btn-glow">↺ Retry Sanctuary</button>
+          <button id="btn-gameover-levels" class="btn btn-secondary">◈ Level Selection</button>
+          <button id="btn-gameover-menu" class="btn btn-ghost">⌂ Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (works seamlessly via both file:// and http://) -->
+  <script defer src="src/state.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/levels.js"></script>
+  <script defer src="src/simulation.js"></script>
+  <script defer src="src/renderer.js"></script>
+  <script defer src="src/ui.js"></script>
+  <script defer src="src/main.js"></script>
+</body>
+</html>
